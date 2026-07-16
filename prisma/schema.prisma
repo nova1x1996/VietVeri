@@ -1,0 +1,194 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// -----------------------------------------------------------------------------
+// 0. ENUMS
+// -----------------------------------------------------------------------------
+enum EntityStatus {
+  pending_verification
+  verifying
+  cancelled
+  pending_approval
+  approved
+}
+
+// -----------------------------------------------------------------------------
+// 1. BẢNG TRUNG TÂM (Cơ sở lưu trú)
+// -----------------------------------------------------------------------------
+model EntityInfo {
+  id                    Int      @id @default(autoincrement())
+  entity_name           String
+  entity_code           String   @unique // Mã tự tạo 6 số
+  entity_url_suffix     String?  @unique
+  entity_address        String
+  facebook_link         String?
+  google_map_link       String?
+  zalo_contact_number   String?
+  verification_image    String?
+  verification_date     DateTime?
+  expiration_date       DateTime?
+  agreement_doc         String?
+  other_doc             String?
+  status                EntityStatus @default(pending_verification)
+  
+  // Khoá ngoại N-1 (Nhiều cơ sở thuộc 1 Loại hình, 1 Khu vực)
+  entity_type_id        Int
+  entity_type           EntityType @relation(fields: [entity_type_id], references: [id])
+  
+  area_id               Int
+  area                  Area @relation(fields: [area_id], references: [id])
+
+  // Quan hệ 1-1 với các bảng con
+  authorised_person     AuthorisedPerson?
+  bank_info             BankInfo?
+  verification_info     VerificationInfo?
+  critical_info         CriticalInfo?
+  
+  // Ai là người xác thực cơ sở này
+  staff_info_id         Int?
+  staff_info            StaffInfo? @relation(fields: [staff_info_id], references: [id])
+
+  created_at            DateTime @default(now())
+  updated_at            DateTime @updatedAt
+
+  @@map("entity_infor")
+}
+
+// -----------------------------------------------------------------------------
+// 2. BẢNG VỆ TINH LIÊN QUAN ĐẾN CƠ SỞ
+// -----------------------------------------------------------------------------
+
+model AuthorisedPerson {
+  id                        Int        @id @default(autoincrement())
+  full_name                 String
+  id_number                 String     // CCCD
+  id_image                  String?
+  authorised_person_image   String?
+  auth_agreement_doc        String?
+  phone_number              String?
+  email                     String?
+  creation_date             DateTime   @default(now())
+
+  // Trỏ về EntityInfo
+  entity_info_id            Int        @unique
+  entity_info               EntityInfo @relation(fields: [entity_info_id], references: [id])
+
+  @@map("authorised_person")
+}
+
+model BankInfo {
+  id                        Int        @id @default(autoincrement())
+  bank_full_name            String
+  bank_short_name           String
+  bank_account_number       String
+  bank_account_holder_name  String
+  creation_date             DateTime   @default(now())
+
+  // Trỏ về EntityInfo
+  entity_info_id            Int        @unique
+  entity_info               EntityInfo @relation(fields: [entity_info_id], references: [id])
+
+  @@map("bank_info")
+}
+
+model VerificationInfo {
+  id                        Int        @id @default(autoincrement())
+  business_name             String     // Tên hộ kinh doanh
+  business_reg_number       String     // Mã số kinh doanh
+  busines_reg_doc           String?    // Ảnh giấy phép
+  other_docs                String?
+  
+  // Trỏ về EntityInfo
+  entity_info_id            Int        @unique
+  entity_info               EntityInfo @relation(fields: [entity_info_id], references: [id])
+
+  @@map("verification_info")
+}
+
+model CriticalInfo {
+  id                        Int        @id @default(autoincrement())
+  email                     String
+  phone_number              String
+  creation_date             DateTime   @default(now())
+
+  // Trỏ về EntityInfo
+  entity_info_id            Int        @unique
+  entity_info               EntityInfo @relation(fields: [entity_info_id], references: [id])
+
+  @@map("critical_info")
+}
+
+// -----------------------------------------------------------------------------
+// 3. DANH MỤC DÙNG CHUNG (Loại hình & Khu vực)
+// -----------------------------------------------------------------------------
+
+model EntityType {
+  id          Int          @id @default(autoincrement())
+  type_name   String       @unique // VD: Homestay, Khách sạn
+  
+  entities    EntityInfo[]
+
+  @@map("entity_type")
+}
+
+model Area {
+  id                Int          @id @default(autoincrement())
+  area_name         String       // VD: Phan Thiết
+  area_old_province String?
+  area_new_province String       // VD: Bình Thuận
+  
+  entities          EntityInfo[]
+
+  @@map("area")
+}
+
+// -----------------------------------------------------------------------------
+// 4. BẢNG NỘI BỘ (Nhân viên, Phân quyền)
+// -----------------------------------------------------------------------------
+
+model StaffInfo {
+  id                      Int      @id @default(autoincrement())
+  staff_code              String   @unique // Mã tự tạo 4 số
+  staff_name              String
+  staff_email             String   @unique
+  staff_pw                String   // Mật khẩu hashed
+  staff_phone_number      String?
+  staff_id_number         String?
+  staff_id_photo          String?
+  staff_avatar_photo      String?
+  staff_signed_document   String?
+  staff_area              String?  // VD: 1;2;3 (Các ID khu vực được giao)
+  creation_date           DateTime @default(now())
+
+  entities                EntityInfo[]
+  roles                   StaffRoleMapping[]
+
+  @@map("staff_info")
+}
+
+model Role {
+  id          Int      @id @default(autoincrement())
+  role_name   String   @unique // VD: ALL, VOLUNTEER
+  
+  staffs      StaffRoleMapping[]
+
+  @@map("role")
+}
+
+model StaffRoleMapping {
+  id        Int       @id @default(autoincrement())
+  staff_id  Int
+  role_id   Int
+  
+  staff     StaffInfo @relation(fields: [staff_id], references: [id])
+  role      Role      @relation(fields: [role_id], references: [id])
+  
+  @@unique([staff_id, role_id])
+  @@map("staff_role_mapping")
+}
