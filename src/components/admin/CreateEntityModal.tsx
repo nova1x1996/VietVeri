@@ -10,7 +10,7 @@ interface CreateEntityModalProps {
 
 export default function CreateEntityModal({ isOpen, onClose }: CreateEntityModalProps) {
   const [staffList, setStaffList] = useState<any[]>([]);
-  const [metadata, setMetadata] = useState<{ types: any[], areas: any[] }>({ types: [], areas: [] });
+  const [metadata, setMetadata] = useState<{ types: any[], areas: any[], banks?: any[] }>({ types: [], areas: [], banks: [] });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
 

@@ -84,11 +84,12 @@ model AuthorisedPerson {
 
 model BankInfo {
   id                        Int        @id @default(autoincrement())
-  bank_full_name            String
-  bank_short_name           String
   bank_account_number       String
   bank_account_holder_name  String
   creation_date             DateTime   @default(now())
+
+  bank_list_id              Int?
+  bank_list                 BankList?  @relation(fields: [bank_list_id], references: [id])
 
   // Trỏ về EntityInfo
   entity_info_id            Int        @unique
@@ -125,8 +126,18 @@ model CriticalInfo {
 }
 
 // -----------------------------------------------------------------------------
-// 3. DANH MỤC DÙNG CHUNG (Loại hình & Khu vực)
+// 3. DANH MỤC DÙNG CHUNG (Loại hình, Khu vực, Ngân hàng)
 // -----------------------------------------------------------------------------
+
+model BankList {
+  id              Int        @id @default(autoincrement())
+  bank_full_name  String
+  bank_short_name String
+  
+  bank_infos      BankInfo[]
+
+  @@map("bank_list")
+}
 
 model EntityType {
   id          Int          @id @default(autoincrement())
@@ -158,6 +169,8 @@ model StaffInfo {
   staff_name              String
   staff_email             String   @unique
   staff_pw                String   // Mật khẩu hashed
+  staff_birthday          String?  // VD: DD/MM/YYYY
+  staff_gender            String?  // male/female
   staff_phone_number      String?
   staff_id_number         String?
   staff_id_photo          String?

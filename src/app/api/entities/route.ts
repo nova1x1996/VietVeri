@@ -93,6 +93,15 @@ export async function POST(req: Request) {
             busines_reg_doc: body.busines_reg_doc_url || null,
             other_docs: body.business_other_docs_url || null
           }
+        } : undefined,
+
+        // Lưu thông tin Ngân hàng
+        bank_info: (body.bank_list_id || body.bank_account_number) ? {
+          create: {
+            bank_list_id: body.bank_list_id ? parseInt(body.bank_list_id) : null,
+            bank_account_number: body.bank_account_number || '',
+            bank_account_holder_name: body.bank_account_holder_name || ''
+          }
         } : undefined
       }
     });

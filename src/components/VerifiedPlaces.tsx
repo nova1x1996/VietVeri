@@ -1,19 +1,26 @@
+'use client';
+
 import { MapPin, Star, Building2, CheckCircle2, ShieldCheck, RefreshCcw, Info, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-
-// Mock data cho danh sách cơ sở
-const PLACES = [
-  { id: 1, name: "Pine Hill Homestay", location: "Đà Lạt", rating: 4.8 },
-  { id: 2, name: "Mây Retreat", location: "Sa Pa", rating: 4.9 },
-  { id: 3, name: "Biển Xanh Villa", location: "Phú Quốc", rating: 4.7 },
-  { id: 4, name: "An Hội Garden", location: "Hội An", rating: 4.8 },
-  { id: 5, name: "Tràng An Bungalow", location: "Ninh Bình", rating: 4.6 },
-  { id: 6, name: "Sương Mai Homestay", location: "Đà Lạt", rating: 4.5 },
-];
+import { useState } from 'react';
 
 const FILTERS = ["Tất cả", "Đà Lạt", "Sa Pa", "Phú Quốc", "Hội An", "Ninh Bình"];
 
-export default function VerifiedPlaces() {
+export default function VerifiedPlaces({ initialPlaces = [], currentPage = 1, totalPages = 1 }: { initialPlaces: any[], currentPage?: number, totalPages?: number }) {
+  const [activeFilter, setActiveFilter] = useState("Tất cả");
+
+  const filteredPlaces = activeFilter === "Tất cả" 
+    ? initialPlaces 
+    : initialPlaces.filter(p => p.location === activeFilter);
+
+  const getCoverImage = (imgStr: string) => {
+    if (!imgStr) return null;
+    if (imgStr.startsWith('[')) {
+      try { const arr = JSON.parse(imgStr); return arr[0] || null; } catch(e) { return imgStr; }
+    }
+    return imgStr;
+  };
+
   return (
     <div className="w-full bg-white pt-36 pb-24 px-8 min-h-screen">
       <div className="max-w-7xl mx-auto flex flex-col items-start">
@@ -48,8 +55,9 @@ export default function VerifiedPlaces() {
           {FILTERS.map((filter, idx) => (
             <button 
               key={filter}
+              onClick={() => setActiveFilter(filter)}
               className={`px-6 py-2.5 rounded-full text-sm font-semibold border transition-colors ${
-                idx === 0 
+                activeFilter === filter 
                   ? 'bg-primary text-white border-primary' 
                   : 'bg-white text-gray-700 border-gray-200 hover:border-gray-300'
               }`}
@@ -61,16 +69,27 @@ export default function VerifiedPlaces() {
 
         {/* Grid List */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 w-full mb-16">
-          {PLACES.map((place) => (
-            <div key={place.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex flex-col hover:shadow-md transition-shadow">
+          {filteredPlaces.length === 0 && (
+             <div className="col-span-full text-center py-12 text-gray-500 bg-gray-50 rounded-2xl border border-gray-100">
+               Không có cơ sở nào ở khu vực này!
+             </div>
+          )}
+          {filteredPlaces.map((place) => {
+            const coverImage = getCoverImage(place.image);
+            return (
+            <div key={place.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex flex-col hover:-translate-y-2 hover:shadow-2xl transition-all duration-300">
               
               {/* Image Placeholder */}
               <div className="w-full h-56 bg-[#F9F8F6] relative flex items-center justify-center">
-                <div className="absolute top-4 left-4 bg-white/90 backdrop-blur px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm">
+                <div className="absolute top-4 left-4 bg-white/90 backdrop-blur px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm z-10">
                   <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
                   <span className="text-xs font-bold text-gray-800">Đã kiểm tra thực địa</span>
                 </div>
-                <Building2 className="w-12 h-12 text-primary/30" strokeWidth={1.5} />
+                {coverImage ? (
+                  <img src={coverImage} alt={place.name} className="w-full h-full object-cover absolute inset-0" />
+                ) : (
+                  <Building2 className="w-12 h-12 text-primary/30" strokeWidth={1.5} />
+                )}
               </div>
 
               {/* Content */}
@@ -86,15 +105,44 @@ export default function VerifiedPlaces() {
                     <Star className="w-4 h-4 fill-current" />
                     <span>{place.rating}</span>
                   </div>
-                  <Link href="#" className="text-primary font-bold text-sm flex items-center gap-1 hover:underline">
+                  <Link href={place.suffix ? `/verified/${place.suffix}` : "#"} className="text-primary font-bold text-sm flex items-center gap-1 hover:underline">
                     Xem chi tiết <ArrowRight className="w-4 h-4" />
                   </Link>
                 </div>
               </div>
 
             </div>
-          ))}
+          )})}
         </div>
+
+        {/* Pagination Bar */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-center gap-2 mb-16 w-full">
+            {currentPage > 1 ? (
+              <Link href={`/verified?page=${currentPage - 1}`} className="px-4 py-2 border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 font-bold text-sm transition-colors">
+                Trang trước
+              </Link>
+            ) : (
+              <span className="px-4 py-2 border border-gray-100 text-gray-300 rounded-lg cursor-not-allowed font-bold text-sm">
+                Trang trước
+              </span>
+            )}
+            
+            <span className="px-4 py-2 font-bold text-[#175A40] bg-[#EBF4F1] rounded-lg text-sm">
+              Trang {currentPage} / {totalPages}
+            </span>
+
+            {currentPage < totalPages ? (
+              <Link href={`/verified?page=${currentPage + 1}`} className="px-4 py-2 border border-[#175A40] text-[#175A40] rounded-lg hover:bg-[#EBF4F1] font-bold text-sm transition-colors">
+                Trang sau
+              </Link>
+            ) : (
+              <span className="px-4 py-2 border border-gray-100 text-gray-300 rounded-lg cursor-not-allowed font-bold text-sm">
+                Trang sau
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Info Banner */}
         <div className="w-full bg-[#EBF4F1] rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6">

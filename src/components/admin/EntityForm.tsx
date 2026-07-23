@@ -17,7 +17,7 @@ import {
 
 interface EntityFormProps {
   initialData?: any;
-  metadata: { types: any[], areas: any[] };
+  metadata: { types: any[], areas: any[], banks?: any[] };
   staffList: any[];
   isSubmittingParent: boolean;
   onSubmit: (payload: any, status: string) => void;
@@ -111,17 +111,19 @@ export default function EntityForm({ initialData, metadata, staffList, isSubmitt
     auth_email: '',
     critical_email: '',
     critical_phone: '',
-    critical_phone: '',
     business_name: '',
     business_reg_number: '',
     busines_reg_doc_url: '',
     business_other_docs_url: '',
     auth_agreement_doc_url: '',
     auth_id_image_url: '',
-    auth_person_image_url: ''
+    auth_person_image_url: '',
+    bank_list_id: '',
+    bank_account_number: '',
+    bank_account_holder_name: ''
   });
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
@@ -143,14 +145,26 @@ export default function EntityForm({ initialData, metadata, staffList, isSubmitt
   const selectedStaff = staffList.find(s => s.id.toString() === selectedStaffId);
 
 
-  
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
   const handleSubmit = async (submitStatus: string) => {
-    if (!formData.entity_name || !formData.entity_address) {
-      alert("Vui lòng điền các trường bắt buộc (Tên cơ sở, Địa chỉ)");
+    const newErrors: Record<string, string> = {};
+    if (!formData.entity_name?.trim()) newErrors.entity_name = 'Bắt buộc nhập tên cơ sở';
+    if (!formData.entity_address?.trim()) newErrors.entity_address = 'Bắt buộc nhập địa chỉ';
+    if (!formData.entity_type_id) newErrors.entity_type_id = 'Bắt buộc chọn phân loại';
+    if (!formData.area_id) newErrors.area_id = 'Bắt buộc chọn khu vực';
+    if (formData.auth_email && !/^\S+@\S+\.\S+$/.test(formData.auth_email)) newErrors.auth_email = 'Email không hợp lệ';
+    if (formData.critical_email && !/^\S+@\S+\.\S+$/.test(formData.critical_email)) newErrors.critical_email = 'Email không hợp lệ';
+    if (formData.zalo_contact_number && !/^\d+$/.test(formData.zalo_contact_number)) newErrors.zalo_contact_number = 'Số điện thoại chỉ được chứa số';
+    if (formData.bank_account_number && !/^\d+$/.test(formData.bank_account_number)) newErrors.bank_account_number = 'Số tài khoản chỉ được chứa số';
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      alert('Vui lòng kiểm tra lại các trường bị báo lỗi đỏ!');
       return;
     }
+    setErrors({});
 
-    
     try {
       let verifUrl = formData.verification_image;
       let agreeUrl = formData.agreement_doc;
@@ -276,7 +290,8 @@ export default function EntityForm({ initialData, metadata, staffList, isSubmitt
                   <label className="block text-sm font-bold text-gray-700 mb-1">
                     Tên cơ sở <span className="text-red-500">*</span>
                   </label>
-                  <input name="entity_name" value={formData.entity_name} onChange={handleChange} type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-1 focus:ring-primary focus:outline-none" />
+                  <input name="entity_name" value={formData.entity_name} onChange={handleChange} type="text" className={`w-full px-3 py-2 border ${errors.entity_name ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:ring-primary'} rounded-lg text-sm focus:ring-1 focus:outline-none`} />
+                  {errors.entity_name && <span className="text-red-500 text-[11px] font-medium">{errors.entity_name}</span>}
                 </div>
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-1">Mã cơ sở</label>
@@ -284,8 +299,9 @@ export default function EntityForm({ initialData, metadata, staffList, isSubmitt
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-bold text-gray-700 mb-1">Địa chỉ</label>
-                  <input name="entity_address" value={formData.entity_address} onChange={handleChange} type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-1 focus:ring-primary focus:outline-none" />
+                  <label className="block text-sm font-bold text-gray-700 mb-1">Địa chỉ *</label>
+                  <input name="entity_address" value={formData.entity_address} onChange={handleChange} type="text" className={`w-full px-3 py-2 border ${errors.entity_address ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:ring-primary'} rounded-lg text-sm focus:ring-1 focus:outline-none`} />
+                  {errors.entity_address && <span className="text-red-500 text-[11px] font-medium">{errors.entity_address}</span>}
                 </div>
 
                 <div>
@@ -299,7 +315,8 @@ export default function EntityForm({ initialData, metadata, staffList, isSubmitt
 
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-1">Số điện thoại/Zalo</label>
-                  <input name="zalo_contact_number" value={formData.zalo_contact_number} onChange={handleChange} type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-1 focus:ring-primary focus:outline-none" />
+                  <input name="zalo_contact_number" value={formData.zalo_contact_number} onChange={handleChange} type="text" className={`w-full px-3 py-2 border ${errors.zalo_contact_number ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:ring-primary'} rounded-lg text-sm focus:ring-1 focus:outline-none`} />
+                  {errors.zalo_contact_number && <span className="text-red-500 text-[11px] font-medium">{errors.zalo_contact_number}</span>}
                 </div>
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-1">URL Suffix</label>
@@ -307,34 +324,34 @@ export default function EntityForm({ initialData, metadata, staffList, isSubmitt
                 </div>
 
                 <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1">Phân loại</label>
-                  <select name="entity_type_id" value={formData.entity_type_id} onChange={handleChange} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:ring-1 focus:ring-primary focus:outline-none">
+                  <label className="block text-sm font-bold text-gray-700 mb-1">Phân loại *</label>
+                  <select name="entity_type_id" value={formData.entity_type_id} onChange={handleChange} className={`w-full px-3 py-2 border ${errors.entity_type_id ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:ring-primary'} rounded-lg text-sm bg-white focus:ring-1 focus:outline-none`}>
                     {metadata.types.map((type: any) => (
                       <option key={type.id} value={type.id}>{type.type_name}</option>
                     ))}
                   </select>
+                  {errors.entity_type_id && <span className="text-red-500 text-[11px] font-medium">{errors.entity_type_id}</span>}
                 </div>
                 <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1">Khu vực</label>
-                  <select name="area_id" value={formData.area_id} onChange={handleChange} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:ring-1 focus:ring-primary focus:outline-none">
+                  <label className="block text-sm font-bold text-gray-700 mb-1">Khu vực *</label>
+                  <select name="area_id" value={formData.area_id} onChange={handleChange} className={`w-full px-3 py-2 border ${errors.area_id ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:ring-primary'} rounded-lg text-sm bg-white focus:ring-1 focus:outline-none`}>
                     {metadata.areas.map((area: any) => (
                       <option key={area.id} value={area.id}>{area.area_name}</option>
                     ))}
                   </select>
+                  {errors.area_id && <span className="text-red-500 text-[11px] font-medium">{errors.area_id}</span>}
                 </div>
 
                 <div className="relative">
-                  <label className="block text-sm font-bold text-gray-700 mb-1">Ngày xác minh (DD/MM/YYYY)</label>
+                  <label className="block text-sm font-bold text-gray-700 mb-1">Ngày xác minh</label>
                   <div className="relative">
-                    <input name="verification_date" value={formData.verification_date} onChange={handleChange} placeholder="VD: 15/07/2026" type="text" className="w-full pl-3 pr-10 py-2 border border-gray-200 rounded-lg text-sm focus:ring-1 focus:ring-primary focus:outline-none" />
-                    <Calendar className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2" />
+                    <input name="verification_date" value={formData.verification_date} onChange={handleChange} type="date" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-1 focus:ring-primary focus:outline-none" />
                   </div>
                 </div>
                 <div className="relative">
-                  <label className="block text-sm font-bold text-gray-700 mb-1">Ngày hết hạn (DD/MM/YYYY)</label>
+                  <label className="block text-sm font-bold text-gray-700 mb-1">Ngày hết hạn</label>
                   <div className="relative">
-                    <input name="expiration_date" value={formData.expiration_date} onChange={handleChange} placeholder="VD: 15/07/2027" type="text" className="w-full pl-3 pr-10 py-2 border border-gray-200 rounded-lg text-sm focus:ring-1 focus:ring-primary focus:outline-none" />
-                    <Calendar className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2" />
+                    <input name="expiration_date" value={formData.expiration_date} onChange={handleChange} type="date" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-1 focus:ring-primary focus:outline-none" />
                   </div>
                 </div>
 
@@ -562,15 +579,20 @@ export default function EntityForm({ initialData, metadata, staffList, isSubmitt
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-1">Ngân hàng</label>
-                  <input type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-1 focus:ring-primary focus:outline-none" />
+                  <select name="bank_list_id" value={formData.bank_list_id} onChange={handleChange} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:ring-1 focus:ring-primary focus:outline-none">
+                    <option value="">-- Chọn ngân hàng --</option>
+                    {metadata.banks?.map((b: any) => (
+                      <option key={b.id} value={b.id}>{b.bank_short_name}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-1">Số tài khoản</label>
-                  <input type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-1 focus:ring-primary focus:outline-none" />
+                  <input name="bank_account_number" value={formData.bank_account_number} onChange={handleChange} type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-1 focus:ring-primary focus:outline-none" />
                 </div>
                 <div className="md:col-span-2">
                   <label className="block text-sm font-bold text-gray-700 mb-1">Chủ tài khoản</label>
-                  <input type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-1 focus:ring-primary focus:outline-none" />
+                  <input name="bank_account_holder_name" value={formData.bank_account_holder_name} onChange={handleChange} type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-1 focus:ring-primary focus:outline-none" />
                 </div>
               </div>
             </div>

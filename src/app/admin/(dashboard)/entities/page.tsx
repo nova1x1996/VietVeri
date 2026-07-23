@@ -61,9 +61,11 @@ export default function EntitiesPage() {
 
   return (
     <div className="w-full h-full flex flex-col gap-6">
-      
-      {/* Top Bar: Tabs & Button */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+
+      <div className="bg-white rounded-xl shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] overflow-hidden flex flex-col flex-1">
+        
+        {/* Top Bar: Tabs & Button inside the white box */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-5 border-b border-gray-50 gap-4">
         {/* Tabs */}
         <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0 hide-scrollbar w-full sm:w-auto">
           <button className="whitespace-nowrap px-5 py-2 rounded-full text-sm font-bold bg-[#1A6447] text-white shadow-sm">
@@ -83,7 +85,7 @@ export default function EntitiesPage() {
         {/* Create Button */}
         <button 
           onClick={() => { setEditEntityId(null); setModalOpen(true); }}
-          className="shrink-0 flex items-center gap-2 px-4 py-2 bg-[#1A6447] text-white text-sm font-bold rounded-lg shadow hover:bg-[#15533a] transition-colors"
+          className="shrink-0 flex items-center gap-2 px-5 py-2.5 bg-[#175A40] text-white text-sm font-semibold rounded-xl shadow hover:bg-[#11422f] transition-colors"
         >
           <Plus className="w-4 h-4" />
           Tạo cơ sở
@@ -91,7 +93,7 @@ export default function EntitiesPage() {
       </div>
 
       {/* Data Table */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] overflow-hidden">
+      <div className="flex-1 overflow-auto p-4">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[800px] text-left">
             <thead>
@@ -141,8 +143,8 @@ export default function EntitiesPage() {
           </table>
         </div>
       </div>
+      </div>
       
-      {/* Create Modal */}
       {/* Create Modal */}
       {!editEntityId ? (
         <CreateEntityModal 
